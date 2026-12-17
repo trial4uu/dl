@@ -1,0 +1,71 @@
+import tensorflow as tf
+from tensorflow import keras
+import matplotlib.pyplot as plt
+import numpy as np
+
+-----------------------------------------------------------------------
+(x_train,y_train),(x_test,y_test) = keras.datasets.mnist.load_data()
+x_train= x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+x_train = x_train.reshape(-1, 784)
+x_test = x_test.reshape(-1, 784)
+
+x_train = x_train[y_train == 0]
+x_val = x_train[-500:]
+x_val = x_train[:-500]
+
+-----------------------------------------------------------------------
+model = keras.Sequential([
+    keras.Input(shape=(784,)),
+
+    #encoder
+    keras.layers.Dense(128, activation='relu'),
+    keras.layers.Dense(32, activation='relu'),
+
+    #decoder
+    keras.layers.Dense(128, activation='relu'),
+    keras.layers.Dense(784, activation='softmax')
+])
+
+model.summary()
+-----------------------------------------------------------------------
+# 4. Compile model
+model.compile(optimizer = 'adam',
+              loss='mse',
+              metrics=['mae'])
+-----------------------------------------------------------------------
+# 5. Train model
+history = model.fit(
+    x_train, x_train,
+    epochs=10,
+    batch_size = 64,
+    validation_data=(x_val, x_val)
+)
+-----------------------------------------------------------------------
+# 6. Calculate threshold
+val_pred = model.predict(x_val, verbose=0)
+val_error = np.mean((x_val - val_pred)**2, axis=1)
+
+threshold = np.percentile(val_error, 95)
+
+-----------------------------------------------------------------------
+#7. Detect anomalies
+prediction = model.predict(x_test, verbose=0)
+error = np.mean((x_test - prediction)**2, axis=1)
+
+y_pred = (error>threshold).astype(int)
+y_actual = (y_test != 0).astype(int)
+
+print("Threshold:", threshold)
+print("Total Anomalies:", np.sum(y_pred))
+print("Accuracy:", np.mean(y_pred == y_actual))
+
+-----------------------------------------------------------------------
+# 8. Plot result
+plt.plot(error)
+plt.axhline(threshold, color='red')
+plt.title("Anomaly Detection")
+plt.xlabel("Samples")
+plt.ylabel("Reconstruction Error")
+plt.show()

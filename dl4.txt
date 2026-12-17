@@ -1,0 +1,49 @@
+# 1. Import libraries
+import numpy as np
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Data preparation
+text = "I love deep learning and deep learning is fun"
+words = text.lower().split()
+
+vocab = sorted(set(words))
+word_to_id = {w: i for i, w in enumerate(vocab)}
+
+# 3. Generate training data
+X = []
+y = []
+
+for i in range(1, len(words)-1):
+    X.append([word_to_id[words[i-1]],
+              word_to_id[words[i+1]]])
+    y.append(word_to_id[words[i]])
+
+X = np.array(X)
+y = np.array(y)
+
+# 4. Define CBOW model
+model = keras.Sequential([
+    keras.Input(shape=(2,), dtype='int32'),
+    layers.Embedding(len(vocab), 10),
+    layers.GlobalAveragePooling1D(),
+    layers.Dense(len(vocab), activation='softmax')
+])
+
+# 5. Compile model
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# 6. Train model
+model.fit(X, y, epochs=300, verbose=0)
+
+# 7. Predict target word
+test = np.array([[word_to_id['love'],
+                  word_to_id['learning']]])
+
+prediction = model.predict(test, verbose=0)
+
+print("Predicted word:", vocab[np.argmax(prediction)])
